@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Городской забег — версия 6.2</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111d;color:white;font-family:system-ui,sans-serif}
+#runnerGame{width:100%;height:100%;min-height:570px;position:relative;overflow:hidden;outline:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:linear-gradient(180deg,#030a1460,#030a14c9)}
+.card{width:min(580px,100%);max-height:100%;overflow:auto;background:#091525f2;border:1px solid #94cdff40;border-radius:22px;padding:22px;box-shadow:0 20px 70px #0009}
+h1{font-size:clamp(25px,5vw,39px);font-weight:950;letter-spacing:-1.3px;line-height:1.04;margin:0 0 8px}
+.muted{color:#a7bacd;font-size:13px}
+button{border:1px solid #ffffff24;border-radius:12px;padding:10px 14px;font-weight:800;transition:filter .15s,transform .15s;background:#20344c;color:white;cursor:pointer}
+button:hover{filter:brightness(1.2)}button:active{transform:scale(.97)}
+button.primary{background:linear-gradient(135deg,#14a9ff,#2664ef);border:0}
+button.selected{outline:2px solid #55c5ff;background:#15527b}
+.skinGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.skinBtn{padding:9px 5px;text-align:center;min-height:62px;font-size:12px}
+.skinBtn strong{display:block;font-size:13px}
+.boostGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.boostBtn{padding:10px 5px;font-size:12px;line-height:1.35}
+.boostBtn strong{display:block;font-size:14px}
+.upgradeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.upgradeCard{background:#ffffff0b;border:1px solid #ffffff18;border-radius:12px;padding:10px;display:grid;gap:6px;min-width:0}
+.upgradeCard strong{font-size:13px}
+.upgradeCard span{font-size:10px;color:#a9bfd2;line-height:1.35}
+.upgradeCard button{font-size:11px;padding:8px 6px}
+.upgradeCard button:disabled{opacity:.48;cursor:default}
+.controlGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.controlBtn{min-height:58px;padding:8px 7px;font-size:12px;line-height:1.25}
+.controlBtn strong{display:block;font-size:13px}
+.controlBtn span{display:block;margin-top:3px;color:#bfd0df;font-size:10px;font-weight:650}
+#hud{position:absolute;inset:0;pointer-events:none;padding:12px}
+#hud button{pointer-events:auto}
+.hudTop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.stat{background:#071526bb;border:1px solid #ffffff20;border-radius:12px;padding:8px 11px;font-weight:850;font-size:13px}
+.hudActions{display:flex;gap:7px}.hudActions button{padding:9px 11px;font-size:12px}
+.bottomHint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#061322d0;border:1px solid #ffffff20;padding:7px 12px;border-radius:30px;font-size:12px;color:#d6e8fa}
+#touchControls{position:absolute;bottom:56px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;pointer-events:none}
+#touchControls button{pointer-events:auto;width:54px;height:48px;padding:0;font-size:20px;background:#0a1c30dd;touch-action:none}
+.overlayButtons{display:grid;gap:9px;margin-top:16px}.overlayButtons button{width:100%;padding:13px}
+.sectionTitle{font-size:13px;font-weight:900;color:#c5d8e9;margin:15px 0 7px}
+.progressStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 4px}
+.missionGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.missionCard{background:#ffffff0b;border:1px solid #ffffff18;border-radius:12px;padding:10px;display:grid;gap:6px;min-width:0}
+.missionCard strong{font-size:12px;line-height:1.3}
+.missionCard span{font-size:10px;color:#a9bfd2;line-height:1.35}
+.missionBar{height:6px;background:#ffffff18;border-radius:8px;overflow:hidden}
+.missionBar i{display:block;height:100%;background:linear-gradient(90deg,#14b8ff,#62e6c6);border-radius:8px}
+.missionCard button{font-size:11px;padding:8px 6px}
+.missionCard button:disabled{opacity:.48;cursor:default}
+.recordLine{font-size:10px;color:#a7bacd;text-align:center;margin:5px 0 2px}.progressCell{background:#ffffff0b;border:1px solid #ffffff18;border-radius:11px;padding:9px 7px;text-align:center}.progressCell strong{display:block;font-size:17px;color:#e8f6ff}.progressCell span{font-size:10px;color:#9eb4c9;font-weight:750}.pill{display:inline-block;background:#ffffff14;border:1px solid #ffffff20;border-radius:30px;padding:5px 9px;font-size:11px;color:#c9e6ff}
+.smallRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hidden{display:none!important}
+@media(max-width:520px){.missionGrid{grid-template-columns:1fr}.card{padding:16px}.skinGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{font-size:11px;padding:7px 8px}.hudActions button{padding:8px 9px}}
+</style>
+</head>
+<body>
+<div id="runnerGame" tabindex="0">
+<canvas id="gameCanvas"></canvas>
+<div id="hud" class="hidden">
+ <div class="hudTop">
+  <div style="display:flex;gap:7px;flex-wrap:wrap">
+   <div class="stat">🏃 <span id="score">0</span> м</div>
+   <div class="stat">🪙 <span id="runCoins">0</span></div>
+   <div class="stat">⚡ <span id="powerLabel">Бустов нет</span></div>
+  </div>
+  <div class="hudActions"><button id="restartQuick">↻</button><button id="pauseBtn" class="primary">Ⅱ Пауза</button></div>
+ </div>
+ <div class="bottomHint" id="hudControlHint">← / → — дорожки · Пробел — прыжок</div>
+ <div id="touchControls">
+  <div style="display:flex;gap:8px"><button id="leftBtn">←</button><button id="rightBtn">→</button></div>
+  <button id="jumpBtn" style="width:76px;font-size:13px">ПРЫЖОК</button>
+ </div>
+</div>
+<div id="menuPanel" class="panel">
+ <div class="card">
+  <div class="smallRow"><span class="pill">БЕСКОНЕЧНЫЙ ЗАБЕГ · 3D · 6.2.2</span><span class="pill">🪙 <span id="bankCoins">0</span> · 💠 <span id="rareCoins">0</span></span></div>
+  <h1 style="margin-top:13px">ГОРОДСКОЙ<br><span style="color:#58c6ff">ЗАБЕГ</span></h1>
+  <p class="muted">Убегай от полицейского, собирай монеты, выполняй задания и открывай новые образы.</p>
+  <div class="progressStrip" aria-label="Сохранённый прогресс">
+   <div class="progressCell"><strong id="bestDistance">0 м</strong><span>РЕКОРД</span></div>
+   <div class="progressCell"><strong id="totalRuns">0</strong><span>ЗАБЕГОВ</span></div>
+   <div class="progressCell"><strong id="totalDistance">0 м</strong><span>ВСЕГО ПРОЙДЕНО</span></div>
+  </div>
+  <p class="recordLine" id="recordLine">Лучший сбор за забег: 0 монет · Редких: 0</p>
+  <div class="sectionTitle">ЕЖЕДНЕВНЫЕ ЗАДАНИЯ</div>
+  <div id="dailyMissionGrid" class="missionGrid"></div>
+  <p class="muted" style="margin:6px 0 0">Задания обновляются каждый день. Награду нужно забрать вручную.</p>
+  <div class="sectionTitle">СТАРТОВОЕ УСИЛЕНИЕ</div>
+  <div class="boostGrid">
+   <button class="boostBtn selected" data-boost="speed"><strong>⚡ Скорость</strong>Быстрый рывок</button>
+   <button class="boostBtn" data-boost="jump"><strong>🪽 Прыжок</strong>Выше и дольше</button>
+   <button class="boostBtn" data-boost="shield"><strong>🛡 Защита</strong>Дополнительная попытка</button>
+  </div>
+  <div class="muted" style="margin-top:7px">🧲 Магнит и 🚀 Джетпак появляются только как бонусы на трассе. Магнит не собирает соседние полосы автоматически.</div>
+  <div class="sectionTitle">ПРОКАЧКА СТАРТОВЫХ УСИЛЕНИЙ</div>
+  <div id="boostUpgradeGrid" class="upgradeGrid"></div>
+  <div class="muted" style="margin-top:7px">Улучшения скорости, прыжка и защиты покупаются за монеты и сохраняются автоматически.</div>
+  <div class="sectionTitle">ВЫБЕРИ УПРАВЛЕНИЕ</div>
+  <div class="controlGrid">
+   <button class="controlBtn selected" data-control="arrows" aria-pressed="true"><strong>← / → + ПРОБЕЛ</strong><span>Стрелки — движение, пробел — прыжок</span></button>
+   <button class="controlBtn" data-control="wasd" aria-pressed="false"><strong>A / D + ПРОБЕЛ</strong><span>A — влево, D — вправо, пробел — прыжок</span></button>
+  </div>
+  <div class="sectionTitle smallRow"><span>КОЛЛЕКЦИЯ СКИНОВ</span><span class="muted" id="skinCount">1 / 10 открыто</span></div>
+  <div id="skinGrid" class="skinGrid"></div>
+  <div class="overlayButtons"><button id="startBtn" class="primary" style="font-size:17px">▶ НАЧАТЬ ЗАБЕГ</button></div>
+  <p class="muted" id="menuControlHint" style="text-align:center;margin:10px 0 0">← / → — дорожки · Пробел — прыжок</p>
+ </div>
+</div>
+<div id="pausePanel" class="panel hidden"><div class="card" style="max-width:400px;text-align:center">
+ <span class="pill">ЗАБЕГ ПРИОСТАНОВЛЕН</span><h1 style="margin-top:12px">ПАУЗА</h1><p class="muted">Полицейский остановился вместе с игрой.</p>
+ <div class="overlayButtons"><button id="resumeBtn" class="primary">▶ Продолжить</button><button id="restartBtn">↻ Начать заново</button><button id="exitBtn">⌂ Выйти в меню</button></div>
+</div></div>
+<div id="overPanel" class="panel hidden"><div class="card" style="max-width:400px;text-align:center">
+ <span class="pill">ЗАБЕГ ОКОНЧЕН</span><h1 style="margin-top:12px">ТЕБЯ ПОЙМАЛИ!</h1>
+ <p class="muted">Результат: <strong id="finalScore">0</strong> м · Монет: <strong id="finalCoins">0</strong></p>
+ <div class="overlayButtons"><button id="againBtn" class="primary">↻ Повторить</button><button id="overExitBtn">⌂ Выйти в меню</button></div>
+</div></div>
+</div>
+<script>
+(()=>{
+ const root=document.getElementById('runnerGame');
+ if(root.dataset.ready)return;root.dataset.ready='1';
+ const $=id=>root.querySelector('#'+id),canvas=$('gameCanvas');
+ const gl=canvas.getContext('webgl',{antialias:true,alpha:false});
+ if(!gl){$('menuPanel').innerHTML='<div class="card">Для 3D-графики необходимо включить WebGL в браузере.</div>';return}
+ const vs=`attribute vec3 aPosition;attribute vec3 aNormal;uniform mat4 uVP;uniform mat4 uModel;varying vec3 vNormal;varying vec3 vWorld;void main(){vec4 w=uModel*vec4(aPosition,1.);vWorld=w.xyz;vec3 c0=uModel[0].xyz;vec3 c1=uModel[1].xyz;vec3 c2=uModel[2].xyz;mat3 normalMatrix=mat3(c0/dot(c0,c0),c1/dot(c1,c1),c2/dot(c2,c2));vNormal=normalize(normalMatrix*aNormal);gl_Position=uVP*w;}`;
+ const fs=`precision highp float;uniform vec3 uColor;uniform float uGlow;uniform float uFog;uniform vec3 uFogColor;uniform vec3 uEye;varying vec3 vNormal;varying vec3 vWorld;void main(){vec3 n=normalize(vNormal);vec3 l=normalize(vec3(-.45,.85,.55));vec3 v=normalize(uEye-vWorld);float d=max(dot(n,l),0.);float hemi=.30+.12*max(n.y,0.);float spec=pow(max(dot(reflect(-l,n),v),0.),26.)*.22;float rim=pow(1.-max(dot(n,v),0.),3.)*.075;float grain=fract(sin(dot(floor(vWorld.xz*23.0),vec2(127.1,311.7)))*43758.5453);float surface=.985+grain*.025;vec3 lit=uColor*surface*(hemi+d*.72)+vec3(1.0)*spec+uColor*rim+uColor*uGlow;float haze=smoothstep(45.0,137.0,vWorld.z)*uFog;gl_FragColor=vec4(mix(lit,uFogColor,haze),1.);}`;
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+ const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);
+ if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){$('menuPanel').innerHTML='<div class="card">Ошибка запуска 3D.</div>';return}
+ gl.useProgram(prog);
+ const loc={pos:gl.getAttribLocation(prog,'aPosition'),normal:gl.getAttribLocation(prog,'aNormal'),vp:gl.getUniformLocation(prog,'uVP'),model:gl.getUniformLocation(prog,'uModel'),color:gl.getUniformLocation(prog,'uColor'),glow:gl.getUniformLocation(prog,'uGlow'),fog:gl.getUniformLocation(prog,'uFog'),fogColor:gl.getUniformLocation(prog,'uFogColor'),eye:gl.getUniformLocation(prog,'uEye')};
+ function mesh(p,n){let pb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(p),gl.STATIC_DRAW);let nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(n),gl.STATIC_DRAW);return{p:pb,n:nb,count:p.length/3}}
+ function boxMesh(){let p=[],n=[];const faces=[[[1,0,0],[[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5],[.5,-.5,.5]]],[[-1,0,0],[[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5],[-.5,-.5,-.5]]],[[0,1,0],[[-.5,.5,-.5],[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5]]],[[0,-1,0],[[-.5,-.5,.5],[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5]]],[[0,0,1],[[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]]],[[0,0,-1],[[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]]]];for(const [normal,v]of faces)for(const i of[0,1,2,0,2,3]){p.push(...v[i]);n.push(...normal)}return mesh(p,n)}
+ function roundedBoxMesh(steps=6,r=.105){const p=[],n=[],faces=[
+  {normal:[1,0,0],u:[0,1,0],v:[0,0,1]},{normal:[-1,0,0],u:[0,0,1],v:[0,1,0]},
+  {normal:[0,1,0],u:[0,0,1],v:[1,0,0]},{normal:[0,-1,0],u:[1,0,0],v:[0,0,1]},
+  {normal:[0,0,1],u:[1,0,0],v:[0,1,0]},{normal:[0,0,-1],u:[0,1,0],v:[1,0,0]}];
+  for(const f of faces){const verts=[];for(let j=0;j<=steps;j++)for(let i=0;i<=steps;i++){const a=i/steps-.5,b=j/steps-.5,pt=[f.normal[0]*.5+f.u[0]*a+f.v[0]*b,f.normal[1]*.5+f.u[1]*a+f.v[1]*b,f.normal[2]*.5+f.u[2]*a+f.v[2]*b],q=pt.map(v=>Math.max(-.5+r,Math.min(.5-r,v))),d=pt.map((v,k)=>v-q[k]),len=Math.hypot(...d)||1,no=d.map(v=>v/len),pos=q.map((v,k)=>v+no[k]*r);verts.push({pos,no})}
+   for(let j=0;j<steps;j++)for(let i=0;i<steps;i++){const a=verts[j*(steps+1)+i],b=verts[j*(steps+1)+i+1],c=verts[(j+1)*(steps+1)+i+1],d=verts[(j+1)*(steps+1)+i];for(const v of[a,b,c,a,c,d]){p.push(...v.pos);n.push(...v.no)}}}
+  return mesh(p,n)}
+ function sphereMesh(rows=14,cols=18){const p=[],n=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const a=r/rows*Math.PI,b=(r+1)/rows*Math.PI,u=c/cols*Math.PI*2,v=(c+1)/cols*Math.PI*2;const pts=[[Math.sin(a)*Math.cos(u),Math.cos(a),Math.sin(a)*Math.sin(u)],[Math.sin(b)*Math.cos(u),Math.cos(b),Math.sin(b)*Math.sin(u)],[Math.sin(b)*Math.cos(v),Math.cos(b),Math.sin(b)*Math.sin(v)],[Math.sin(a)*Math.cos(v),Math.cos(a),Math.sin(a)*Math.sin(v)]];for(const i of[0,1,2,0,2,3]){p.push(...pts[i]);n.push(...pts[i])}}return mesh(p,n)}
+ function cylinderMesh(N=16){const p=[],n=[];for(let i=0;i<N;i++){let a=i/N*Math.PI*2,b=(i+1)/N*Math.PI*2;let A=[Math.cos(a)*.5,-.5,Math.sin(a)*.5],B=[Math.cos(a)*.5,.5,Math.sin(a)*.5],C=[Math.cos(b)*.5,.5,Math.sin(b)*.5],D=[Math.cos(b)*.5,-.5,Math.sin(b)*.5],na=[Math.cos(a),0,Math.sin(a)],nb=[Math.cos(b),0,Math.sin(b)];for(const [v,no]of[[A,na],[B,na],[C,nb],[A,na],[C,nb],[D,nb]]){p.push(...v);n.push(...no)}for(const [v,no]of [[[0,.5,0],[0,1,0]],[B,[0,1,0]],[C,[0,1,0]],[[0,-.5,0],[0,-1,0]],[D,[0,-1,0]],[A,[0,-1,0]]]){p.push(...v);n.push(...no)}}return mesh(p,n)}
+ const meshes={box:boxMesh(),softBox:roundedBoxMesh(),sphere:sphereMesh(20,28),cylinder:cylinderMesh(28)};
+ const I=()=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ function mul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
+ function trans(x,y,z){let m=I();m[12]=x;m[13]=y;m[14]=z;return m}
+ function scale(x,y,z){let m=I();m[0]=x;m[5]=y;m[10]=z;return m}
+ function rx(a){let m=I(),c=Math.cos(a),s=Math.sin(a);m[5]=c;m[6]=s;m[9]=-s;m[10]=c;return m}
+ function ry(a){let m=I(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[2]=-s;m[8]=s;m[10]=c;return m}
+ function rz(a){let m=I(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=s;m[4]=-s;m[5]=c;return m}
+ function model(x,y,z,sx,sy,sz,yaw=0,rx0=0,rz0=0){return mul(mul(mul(mul(trans(x,y,z),ry(yaw)),rx(rx0)),rz(rz0)),scale(sx,sy,sz))}
+ function norm(a){let l=Math.hypot(...a)||1;return a.map(v=>v/l)}
+ function cross(a,b){return[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+ function dot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]}
+ function lookAt(e,c,u){let z=norm([e[0]-c[0],e[1]-c[1],e[2]-c[2]]),x=norm(cross(u,z)),y=cross(z,x),m=I();m[0]=x[0];m[1]=y[0];m[2]=z[0];m[4]=x[1];m[5]=y[1];m[6]=z[1];m[8]=x[2];m[9]=y[2];m[10]=z[2];m[12]=-dot(x,e);m[13]=-dot(y,e);m[14]=-dot(z,e);return m}
+ function persp(f,a,n,fz){let q=1/Math.tan(f/2),m=new Float32Array(16);m[0]=q/a;m[5]=q;m[10]=(fz+n)/(n-fz);m[11]=-1;m[14]=2*fz*n/(n-fz);return m}
+ function color(h){let v=parseInt(h.slice(1),16);return[((v>>16)&255)/255,((v>>8)&255)/255,(v&255)/255]}
+ const fogColor=color('#638ba6');
+ function draw(mesh,x,y,z,sx,sy,sz,col,yaw=0,rx0=0,rz0=0,glow=0,fog=0){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.p);gl.enableVertexAttribArray(loc.pos);gl.vertexAttribPointer(loc.pos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.n);gl.enableVertexAttribArray(loc.normal);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,0,0);gl.uniformMatrix4fv(loc.model,false,model(x,y,z,sx,sy,sz,yaw,rx0,rz0));gl.uniform3fv(loc.color,color(col));gl.uniform1f(loc.glow,glow);gl.uniform1f(loc.fog,fog);gl.drawArrays(gl.TRIANGLES,0,mesh.count)}
+ const cube=(x,y,z,sx,sy,sz,c,yaw=0,rx0=0,rz0=0,g=0,fog=0)=>draw(meshes.box,x,y,z,sx,sy,sz,c,yaw,rx0,rz0,g,fog);
+ const softCube=(x,y,z,sx,sy,sz,c,yaw=0,rx0=0,rz0=0,g=0)=>draw(meshes.softBox,x,y,z,sx,sy,sz,c,yaw,rx0,rz0,g,0);
+ const ball=(x,y,z,sx,sy,sz,c,g=0)=>draw(meshes.sphere,x,y,z,sx,sy,sz,c,0,0,0,g);
+ const cyl=(x,y,z,sx,sy,sz,c,rx0=0,rz0=0,g=0)=>draw(meshes.cylinder,x,y,z,sx,sy,sz,c,0,rx0,rz0,g);
+ const skins=[
+ {id:'runner',name:'Уличный',price:0,top:'#167ee8',pants:'#172b49',shoe:'#f4f7ff',accent:'#38c8ff',hair:'#33251f',kind:'normal'},
+ {id:'neon',name:'Неоновый',price:120,top:'#153b50',pants:'#172a3d',shoe:'#d9ffff',accent:'#31f1e7',hair:'#101e2b',kind:'neon',desc:'Бирюзовые световые полосы на тёмно-синей экипировке.'},
+ {id:'space',name:'Космонавт',price:250,top:'#e5edf6',pants:'#9cacc1',shoe:'#293e61',accent:'#58c7ff',hair:'#273950',kind:'space'},
+ {id:'ninja',name:'Ниндзя',price:400,top:'#242a36',pants:'#121720',shoe:'#b7c1d0',accent:'#e54555',hair:'#10141c',kind:'ninja'},
+ {id:'gold',name:'Солнечный',price:700,top:'#e97824',pants:'#25334c',shoe:'#fff0d0',accent:'#ffd34e',hair:'#512b20',kind:'solar',desc:'Тёплая оранжевая куртка, светлая обувь и солнечный знак.'},
+ {id:'racer',name:'Гонщик',price:950,top:'#d73737',pants:'#212b39',shoe:'#eeeeee',accent:'#ffc54b',hair:'#34221b',kind:'racer'},
+ {id:'arctic',name:'Полярник',price:1250,top:'#b9e8f4',pants:'#31516b',shoe:'#f4fbff',accent:'#53d8ff',hair:'#dceaf2',kind:'space'},
+ {id:'detective',name:'Детектив',price:1500,top:'#343d4c',pants:'#202a38',shoe:'#d9e0e8',accent:'#d5b16b',hair:'#33251f',kind:'normal'},
+ {id:'cyber',name:'Киберпанк',rarePrice:8,top:'#351044',pants:'#170d28',shoe:'#f3e5ff',accent:'#ff42b9',hair:'#0b0718',kind:'cyber',desc:'Фиолетовая бронекуртка, розовый визор и светящиеся панели.'},
+ {id:'golden_guard',name:'Золотой страж',rarePrice:15,top:'#b88a27',pants:'#443416',shoe:'#f8df8d',accent:'#fff0a0',hair:'#3b2411',kind:'gold',desc:'Тяжёлая золотая броня с тёмными вставками и наплечниками.'}];
+ const key='runner3d_v5_data';let saved={coins:0,rareCoins:0,owned:['runner'],selected:'runner',selectedBoost:'speed',bestDistance:0,totalRuns:0,totalDistance:0,upgrades:{}};
+ try{saved={...saved,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){}
+ let bank=Math.max(0,Number(saved.coins)||0),rareBank=Math.max(0,Math.floor(Number(saved.rareCoins)||0)),owned=Array.isArray(saved.owned)?saved.owned:['runner'];if(!owned.includes('runner'))owned.push('runner');
+ // One-time fair refund for magnet/jetpack upgrade levels removed in v6.1.
+ let v61Refunded=!!saved.v61RemovedUpgradeRefund;
+ const oldUpgradeCosts=[120,240,420];
+ function legacyRefund(level){const n=Math.max(0,Math.min(3,Math.floor(Number(level)||0)));return oldUpgradeCosts.slice(0,n).reduce((a,b)=>a+b,0)}
+ if(!v61Refunded){bank+=legacyRefund(saved.upgrades?.magnet)+legacyRefund(saved.upgrades?.jetpack);v61Refunded=true}
+ let selected=skins.some(s=>s.id===saved.selected&&owned.includes(s.id))?saved.selected:'runner',selectedBoost=['speed','jump','shield'].includes(saved.selectedBoost)?saved.selectedBoost:'speed';
+ const upgradeTypes=['speed','jump','shield'],upgradeMax=3,upgradeCosts=[120,240,420];
+ const upgradeInfo={speed:{name:'⚡ Скорость',desc:'Увеличивает силу и длительность ускорения.'},jump:{name:'🪽 Прыжок',desc:'Увеличивает высоту прыжка и время усиления.'},shield:{name:'🛡 Защита',desc:'Даёт дополнительный заряд щита в начале забега.'}};
+ let upgrades={};for(const type of upgradeTypes){const v=Number(saved.upgrades?.[type])||0;upgrades[type]=Math.max(0,Math.min(upgradeMax,Math.floor(v)))}
+ const upgradeLevel=type=>upgrades[type]||0;
+ let controlMode=['arrows','wasd'].includes(saved.controlMode)?saved.controlMode:'wasd';
+ // One-time migration: make A/D + Space the default for existing v6.2 profiles too.
+ // After the first save, respect the player's manually selected control scheme.
+ let controlDefaultWasdApplied=!!saved.controlDefaultWasdApplied;
+ if(!controlDefaultWasdApplied){controlMode='wasd';controlDefaultWasdApplied=true;}
+ let bestDistance=Math.max(0,Math.floor(Number(saved.bestDistance)||0)),totalRuns=Math.max(0,Math.floor(Number(saved.totalRuns)||0)),totalDistance=Math.max(0,Math.floor(Number(saved.totalDistance)||0)),bestRunCoins=Math.max(0,Math.floor(Number(saved.bestRunCoins)||0)),bestRunRare=Math.max(0,Math.floor(Number(saved.bestRunRare)||0));
+ function updateControlHints(){const movement=controlMode==='wasd'?'A / D':'← / →';$('menuControlHint').textContent=movement+' — дорожки · Пробел — прыжок';$('hudControlHint').textContent=movement+' — дорожки · Пробел — прыжок'}
+ function renderControls(){root.querySelectorAll('[data-control]').forEach(b=>{const active=b.dataset.control===controlMode;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active))});updateControlHints()}
+ const missionTemplates=[
+  {id:'distance',name:'Дальняя дорога',desc:'Пробеги {n} метров за любое число забегов',values:[250,350,450],rewards:[90,120,150],unit:' м'},
+  {id:'coins',name:'Сборщик монет',desc:'Собери {n} обычных монет',values:[20,30,45],rewards:[80,110,150],unit:' монет'},
+  {id:'runs',name:'Не сдавайся',desc:'Заверши {n} забега',values:[2,3,4],rewards:[90,130,170],unit:' забега'},
+  {id:'powers',name:'Запас энергии',desc:'Подбери {n} усиления на трассе',values:[2,3,5],rewards:[90,130,170],unit:' усиления'},
+  {id:'rare',name:'Редкая находка',desc:'Найди {n} редкие монеты',values:[1,1,2],rewards:[120,150,210],unit:' редк. монеты'},
+  {id:'dodges',name:'Ловкий бегун',desc:'Избеги {n} препятствий',values:[8,12,16],rewards:[100,150,200],unit:' препятствий'}
+ ];
+ function localDayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+ function dailySeed(str){let n=2166136261;for(let i=0;i<str.length;i++){n^=str.charCodeAt(i);n=Math.imul(n,16777619)}return n>>>0}
+ function buildDailyMissions(day){let seed=dailySeed(day),pool=missionTemplates.slice(),items=[];for(let i=0;i<3;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const idx=seed%pool.length,template=pool.splice(idx,1)[0];seed=(Math.imul(seed,1664525)+1013904223)>>>0;const tier=seed%template.values.length,target=template.values[tier];items.push({id:template.id+'_'+i+'_'+day,type:template.id,name:template.name,desc:template.desc.replace('{n}',target),target,progress:0,reward:template.rewards[tier],rewardRare:template.id==='rare'?1:0,claimed:false})}return{date:day,items}}
+ let dailyMissions=saved.dailyMissions&&saved.dailyMissions.date===localDayKey()&&Array.isArray(saved.dailyMissions.items)?saved.dailyMissions:buildDailyMissions(localDayKey());
+ function ensureDailyMissions(){const day=localDayKey();if(!dailyMissions||dailyMissions.date!==day){dailyMissions=buildDailyMissions(day);save();return true}return false}
+ function renderDailyMissions(){const grid=$('dailyMissionGrid');if(!grid)return;ensureDailyMissions();grid.innerHTML='';for(const m of dailyMissions.items){const card=document.createElement('div');card.className='missionCard';const title=document.createElement('strong');title.textContent=m.name;const desc=document.createElement('span');desc.textContent=m.desc;const progress=document.createElement('span');progress.textContent=Math.min(m.progress,m.target)+' / '+m.target;const bar=document.createElement('div');bar.className='missionBar';const fill=document.createElement('i');fill.style.width=(Math.min(1,m.progress/m.target)*100)+'%';bar.appendChild(fill);const reward=document.createElement('span');reward.textContent='Награда: 🪙 '+m.reward+(m.rewardRare?' · 💠 '+m.rewardRare:'');const btn=document.createElement('button');if(m.claimed){btn.textContent='Получено ✓';btn.disabled=true}else if(m.progress>=m.target){btn.textContent='Забрать награду';btn.className='primary';btn.onclick=()=>claimDailyMission(m.id)}else{btn.textContent='В процессе';btn.disabled=true}card.append(title,desc,progress,bar,reward,btn);grid.appendChild(card)}}
+ function claimDailyMission(id){ensureDailyMissions();const m=dailyMissions.items.find(x=>x.id===id);if(!m||m.claimed||m.progress<m.target)return;m.claimed=true;bank+=m.reward;rareBank+=m.rewardRare;save();renderSkins();renderDailyMissions()}
+ function dailyAdd(type,amount){if(!(amount>0))return;ensureDailyMissions();let changed=false;for(const m of dailyMissions.items){if(m.type!==type||m.claimed)continue;const before=m.progress;m.progress=Math.min(m.target,m.progress+amount);if(m.progress!==before)changed=true}if(changed){save();renderDailyMissions()}}
+ function renderProgress(){$('bestDistance').textContent=bestDistance+' м';$('totalRuns').textContent=totalRuns;$('totalDistance').textContent=totalDistance+' м';$('recordLine').textContent='Лучший сбор за забег: '+bestRunCoins+' обычных · '+bestRunRare+' редких';$('rareCoins').textContent=rareBank}
+ function save(){try{localStorage.setItem(key,JSON.stringify({coins:bank,rareCoins:rareBank,owned,selected,controlMode,controlDefaultWasdApplied,selectedBoost,bestDistance,totalRuns,totalDistance,bestRunCoins,bestRunRare,upgrades,v61RemovedUpgradeRefund:v61Refunded,dailyMissions}))}catch(e){console.warn('Не удалось сохранить прогресс:',e)}$('bankCoins').textContent=bank;$('rareCoins').textContent=rareBank;renderProgress();renderDailyMissions()}
+ function renderBoostSelectors(){root.querySelectorAll('[data-boost]').forEach(b=>{const active=b.dataset.boost===selectedBoost;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active))})}
+ function renderUpgrades(){const grid=$('boostUpgradeGrid');if(!grid)return;grid.innerHTML='';for(const type of upgradeTypes){const level=upgradeLevel(type),card=document.createElement('div');card.className='upgradeCard';const title=document.createElement('strong');title.textContent=upgradeInfo[type].name+' · ур. '+level+'/'+upgradeMax;const desc=document.createElement('span');desc.textContent=upgradeInfo[type].desc;const btn=document.createElement('button');if(level>=upgradeMax){btn.textContent='МАКСИМУМ';btn.disabled=true}else{const cost=upgradeCosts[level];btn.textContent='Улучшить · 🪙 '+cost;btn.disabled=bank<cost;btn.onclick=()=>{if(level>=upgradeMax||bank<cost)return;bank-=cost;upgrades[type]=level+1;save();renderUpgrades()}}card.append(title,desc,btn);grid.appendChild(card)}}
+ function renderSkins(){$('skinGrid').innerHTML='';$('skinCount').textContent=owned.filter(id=>skins.some(s=>s.id===id)).length+' / '+skins.length+' открыто';skins.forEach(s=>{let own=owned.includes(s.id),active=selected===s.id,b=document.createElement('button'),rare=!!s.rarePrice;b.className='skinBtn'+(active?' selected':'');if(s.desc)b.title=s.desc;b.innerHTML='<strong>'+s.name+'</strong>'+(active?'✓ Выбран':own?'Выбрать':(rare?'💠 ':'🪙 ')+(rare?s.rarePrice:s.price));b.onclick=()=>{if(own)selected=s.id;else if(rareBank>=(s.rarePrice||0)&&rare){rareBank-=s.rarePrice;owned.push(s.id);selected=s.id;save()}else if(!rare&&bank>=s.price){bank-=s.price;owned.push(s.id);selected=s.id;save()}else{b.textContent=rare?'Не хватает редких монет':'Не хватает монет';setTimeout(renderSkins,900);return}save();renderSkins();renderUpgrades()};$('skinGrid').appendChild(b)});$('bankCoins').textContent=bank;$('rareCoins').textContent=rareBank}
+ renderSkins();renderUpgrades();renderBoostSelectors();save();renderProgress();renderControls();renderDailyMissions();
+ window.addEventListener('pagehide',()=>{commitRunProgress();save()});
+ window.addEventListener('beforeunload',()=>{commitRunProgress();save()});
+ root.querySelectorAll('[data-control]').forEach(b=>b.onclick=()=>{controlMode=b.dataset.control;renderControls();save()});
+ root.querySelectorAll('[data-boost]').forEach(b=>{b.onclick=()=>{selectedBoost=b.dataset.boost;renderBoostSelectors();save()}});
+ const PLAYER_Z=4,laneX=[2.25,0,-2.25];let state='menu',lastTime=0,elapsed=0,distance=0,runDistanceCommitted=0,runCoins=0,runRare=0,speed=10,worldOffset=0,lane=1,playerX=0,policeX=0,jumpY=0,jumpTime=0,jumpDuration=.72,jumpActive=false,obstacles=[],coins=[],powers=[],spawnTimer=.5,coinTimer=1.4,powerTimer=8,rareCoinNextDistance=210,power='none',powerTime=0,shieldCharges=0,animationTime=0,hitFlash=0;
+ function commitRunProgress(){const current=Math.max(0,Math.floor(distance));const delta=current-runDistanceCommitted;if(delta>0){totalDistance+=delta;runDistanceCommitted=current;dailyAdd('distance',delta)}bestDistance=Math.max(bestDistance,current);save()}
+ function resetRun(){elapsed=0;distance=0;runDistanceCommitted=0;runCoins=0;runRare=0;speed=10;worldOffset=0;lane=1;playerX=0;policeX=0;jumpY=0;jumpTime=0;jumpActive=false;jumpDuration=.72;obstacles=[];coins=[];powers=[];spawnTimer=.5;coinTimer=.8;powerTimer=7;rareCoinNextDistance=170+Math.random()*80;power='none';powerTime=0;shieldCharges=0;hitFlash=0;for(let i=0;i<4;i++)spawnPattern(29+i*13);for(let i=0;i<5;i++)spawnCoinLine(23+i*10);activatePower(selectedBoost,true);updateHud()}
+ function startGame(){resetRun();state='running';$('menuPanel').classList.add('hidden');$('pausePanel').classList.add('hidden');$('overPanel').classList.add('hidden');$('hud').classList.remove('hidden');lastTime=performance.now();try{root.focus({preventScroll:true})}catch(_){root.focus()}}
+ function pauseGame(){if(state!=='running')return;state='paused';$('pausePanel').classList.remove('hidden')}
+ function resumeGame(){if(state!=='paused')return;state='running';$('pausePanel').classList.add('hidden');lastTime=performance.now()}
+ function exitMenu(){commitRunProgress();save();state='menu';$('hud').classList.add('hidden');$('pausePanel').classList.add('hidden');$('overPanel').classList.add('hidden');$('menuPanel').classList.remove('hidden');renderSkins();renderUpgrades()}
+ function finishGame(){if(state!=='running')return;state='over';const result=Math.floor(distance);commitRunProgress();bestDistance=Math.max(bestDistance,result);totalRuns+=1;bestRunCoins=Math.max(bestRunCoins,runCoins);bestRunRare=Math.max(bestRunRare,runRare);dailyAdd('runs',1);save();$('finalScore').textContent=result;$('finalCoins').textContent=runCoins+' · редких: '+runRare;$('overPanel').classList.remove('hidden')}
+ function restartGame(){commitRunProgress();state='running';$('pausePanel').classList.add('hidden');$('overPanel').classList.add('hidden');resetRun();lastTime=performance.now()}
+ $('startBtn').onclick=startGame;$('pauseBtn').onclick=pauseGame;$('resumeBtn').onclick=resumeGame;$('restartBtn').onclick=restartGame;$('restartQuick').onclick=restartGame;$('exitBtn').onclick=exitMenu;$('againBtn').onclick=restartGame;$('overExitBtn').onclick=exitMenu;
+ function changeLane(dir){if(state==='running')lane=Math.max(0,Math.min(2,lane+dir))}
+ function doJump(){if(state!=='running'||jumpActive||power==='jetpack'&&powerTime>0)return;jumpActive=true;jumpTime=0;jumpDuration=(power==='jump'&&powerTime>0)?1.02+upgradeLevel('jump')*.055:.70}
+ // Use physical key codes for A/D so movement works with both Latin and Russian keyboard layouts.
+ document.addEventListener('keydown',e=>{if(!root.isConnected)return;const keyName=(e.key||'').toLowerCase(),code=e.code||'';const isSpace=code==='Space'||e.key===' ';const isLeft=controlMode==='wasd'?(code==='KeyA'||keyName==='a'||keyName==='ф'):(code==='ArrowLeft'||e.key==='ArrowLeft');const isRight=controlMode==='wasd'?(code==='KeyD'||keyName==='d'||keyName==='в'):(code==='ArrowRight'||e.key==='ArrowRight');const isEscape=code==='Escape'||e.key==='Escape';if(isLeft||isRight||isSpace||isEscape)e.preventDefault();if(e.repeat)return;if(isLeft)changeLane(-1);if(isRight)changeLane(1);if(isSpace)doJump();if(isEscape){if(state==='running')pauseGame();else if(state==='paused')resumeGame()}if((code==='KeyR'||keyName==='r'||keyName==='к')&&['running','paused','over'].includes(state))restartGame()},{capture:true});
+ $('leftBtn').onpointerdown=e=>{e.preventDefault();changeLane(-1)};$('rightBtn').onpointerdown=e=>{e.preventDefault();changeLane(1)};$('jumpBtn').onpointerdown=e=>{e.preventDefault();doJump()};
+ let touchStart=null;canvas.addEventListener('touchstart',e=>{let t=e.changedTouches[0];touchStart=[t.clientX,t.clientY]},{passive:true});canvas.addEventListener('touchend',e=>{if(!touchStart||state!=='running')return;let t=e.changedTouches[0],dx=t.clientX-touchStart[0],dy=t.clientY-touchStart[1];if(Math.abs(dx)>28)changeLane(dx>0?1:-1);else if(dy<-25)doJump();touchStart=null},{passive:true});
+ function spawnPattern(z){
+  const l=Math.floor(Math.random()*3),r=Math.random();let type;
+  // Traffic is still occasional: classic crates/barriers/double obstacles remain the majority.
+  if(r<.045)type='car';
+  else if(r<.075)type='train';
+  else if(r<.115)type='bus';
+  else if(r<.15)type='truck';
+  else{const legacy=(r-.15)/.85;type=legacy<.38?'crate':legacy<.70?'barrier':'double'}
+  const paints=['#c84d43','#286a9c','#4f7a58','#a87937'];
+  obstacles.push({lane:l,z,type,paint:['car','bus','truck'].includes(type)?paints[Math.floor(Math.random()*paints.length)]:null,passed:false})
+ }
+ function spawnCoinLine(z){let l=Math.floor(Math.random()*3),n=4+Math.floor(Math.random()*3);for(let i=0;i<n;i++)coins.push({lane:l,x:laneX[l],z:z+i*1.9,taken:false})}
+ function spawnRareCoin(z){const l=Math.floor(Math.random()*3);coins.push({lane:l,x:laneX[l],z,rare:true,taken:false})}
+ function spawnPower(z){const l=Math.floor(Math.random()*3),types=['speed','jump','shield','magnet','jetpack'];powers.push({lane:l,z,type:types[Math.floor(Math.random()*types.length)],taken:false})}
+ function activatePower(type,starting=false){const lvl=upgradeLevel(type);if(type==='shield'){power='shield';powerTime=0;shieldCharges=Math.min(1+lvl,shieldCharges+(starting?1+lvl:1))}else{power=type;if(type==='speed')powerTime=7+lvl*1.5;else if(type==='jump')powerTime=8+lvl*1.5;else if(type==='magnet')powerTime=7.5;else if(type==='jetpack')powerTime=6}}
+ function updateHud(){ $('score').textContent=Math.floor(distance);$('runCoins').textContent=runCoins+(runRare?' · 💠'+runRare:'');const labels={speed:'Скорость',jump:'Прыжок',shield:'Защита',magnet:'Магнит',jetpack:'Джетпак'};let label=labels[power]||'Нет';if(power==='shield'&&shieldCharges>0)label+=' ×'+shieldCharges;else if(powerTime>0)label+=' '+Math.ceil(powerTime)+'с';$('powerLabel').textContent=label}
+ function addCoins(n){runCoins+=n;bank+=n;dailyAdd('coins',n);save();$('runCoins').textContent=runCoins}
+ function addRareCoin(){runRare+=1;rareBank+=1;dailyAdd('rare',1);save();$('runCoins').textContent=runCoins+' + 💠'+runRare}
+ function update(dt){if(state!=='running')return;elapsed+=dt;const rateBoost=power==='speed'&&powerTime>0?(1.42+upgradeLevel('speed')*.06):1;speed=Math.min(19,10+distance*.013)*rateBoost;distance+=speed*dt;worldOffset+=speed*dt;if(distance>=rareCoinNextDistance){if(Math.random()<.65)spawnRareCoin(44+Math.random()*5);rareCoinNextDistance=distance+170+Math.random()*100}if(Math.floor(distance)-runDistanceCommitted>=5)commitRunProgress();if(powerTime>0){powerTime-=dt;if(powerTime<=0&&power!=='shield'){power='none';powerTime=0}}
+ if(power==='jetpack'&&powerTime>0){jumpActive=false;jumpY=2.05+Math.sin(elapsed*5)*.07}else if(jumpActive){jumpTime+=dt;let p=Math.min(1,jumpTime/jumpDuration);jumpY=Math.sin(p*Math.PI)*((power==='jump'&&powerTime>0)?1.85+upgradeLevel('jump')*.13:1.38);if(p>=1){jumpActive=false;jumpY=0}}else jumpY=0
+ playerX+=(laneX[lane]-playerX)*Math.min(1,dt*11);policeX+=(playerX-policeX)*Math.min(1,dt*2.1);
+ spawnTimer-=dt;if(spawnTimer<=0){spawnPattern(43);spawnTimer=Math.max(.95,1.43-distance*.0005)+Math.random()*.32}
+ coinTimer-=dt;if(coinTimer<=0){spawnCoinLine(39);coinTimer=2+Math.random()*1.25}
+ powerTimer-=dt;if(powerTimer<=0){spawnPower(43);powerTimer=10+Math.random()*6}
+ for(const o of obstacles)o.z-=speed*dt;for(const c of coins)c.z-=speed*dt;for(const p of powers)p.z-=speed*dt;
+ const magnetSideRadius=1.95,magnetDepthRadius=4.25;
+ for(const c of coins){if(c.taken)continue;const coinX=Number.isFinite(c.x)?c.x:laneX[c.lane];if(power==='magnet'&&powerTime>0){const dx=playerX-coinX,dz=PLAYER_Z-c.z;const field=(dx*dx)/(magnetSideRadius*magnetSideRadius)+(dz*dz)/(magnetDepthRadius*magnetDepthRadius);if(field<1){const pull=Math.min(1,dt*4.2);c.x=coinX+dx*pull;c.z+=dz*pull;if(Math.hypot(playerX-c.x,PLAYER_Z-c.z)<.72){c.taken=true;if(c.rare)addRareCoin();else addCoins(1)}}else c.x=coinX}else if(Math.abs(c.z-PLAYER_Z)<1&&Math.abs(coinX-playerX)<.82){c.taken=true;if(c.rare)addRareCoin();else addCoins(1)}}
+ for(const p of powers)if(!p.taken&&Math.abs(p.z-PLAYER_Z)<1&&Math.abs(laneX[p.lane]-playerX)<.82){p.taken=true;activatePower(p.type);dailyAdd('powers',1)}
+ for(const o of obstacles){
+  const depth=o.type==='train'?2.55:o.type==='bus'?1.82:o.type==='truck'?1.62:o.type==='car'?1.45:1.05;
+  if(o.passed)continue;
+  if(o.z<PLAYER_Z-depth){o.passed=true;dailyAdd('dodges',1);continue}
+  if(Math.abs(o.z-PLAYER_Z)>depth||Math.abs(laneX[o.lane]-playerX)>.82)continue;
+  o.passed=true;
+  const canClear=!['double','car','train','bus','truck'].includes(o.type)&&jumpY>(o.type==='crate'?.98:.72);
+  if(canClear){dailyAdd('dodges',1);continue}
+  const jetpackClear=power==='jetpack'&&powerTime>0&&jumpY>1.85&&!['car','train','bus','truck'].includes(o.type);if(jetpackClear){dailyAdd('dodges',1);continue}if(power==='shield'&&shieldCharges>0){shieldCharges--;if(shieldCharges<=0)power='none';hitFlash=.8;continue}
+  finishGame();break
+ }
+ obstacles=obstacles.filter(o=>o.z>-12);coins=coins.filter(c=>c.z>-12);powers=powers.filter(p=>p.z>-12);hitFlash=Math.max(0,hitFlash-dt);updateHud()}
+ function drawAvatar(x,y,z,s,t,police=false,sc=1){
+  // One shared gait drives the runner and the officer; the police remains at its original chase position.
+  const phase=t*12.2,run=Math.sin(phase),stride=Math.cos(phase);
+  const airborne=!police&&y>.10,jumpMix=airborne?Math.min(1,y/1.28):0;
+  const bob=(Math.abs(run)*.035*(1-jumpMix)+jumpMix*.012)*sc;
+  const top=police?'#172d55':s.top,pants=police?'#14233b':s.pants,shoe=police?'#101722':s.shoe,accent=police?'#e7c24a':s.accent,hair=police?'#111827':s.hair,cy=y+bob;
+  const part=(kind,dx,dy,dz,sx,sy,sz,col,rx0=0,rz0=0,g=0)=>draw(kind,x+dx*sc,cy+dy*sc,z+dz*sc,sx*sc,sy*sc,sz*sc,col,0,rx0,rz0,g);
+  const mix=(a,b,k)=>a+(b-a)*k;
+  // Slightly wider, softer contact shadow that fades visually as the player rises.
+  draw(meshes.sphere,x,-.045,z,.54*sc*(1+jumpMix*.12),.012*sc,.36*sc*(1+jumpMix*.12),'#121d2a',0,0,0,0,0);
+  // Alternating hip and knee motion gives each stride a clear foot lift.
+  const legL=mix(run*.57,-.48,jumpMix),legR=mix(-run*.57,-.58,jumpMix);
+  for(const [side,a] of [[-1,legL],[1,legR]]){
+   const knee=mix(-a*.55-.08,.66,jumpMix),hipZ=Math.sin(a)*.16;
+   const shinZ=hipZ+Math.sin(knee)*.115;
+   part(meshes.cylinder,side*.19,.70,hipZ,.19,.50,.19,pants,a);
+   part(meshes.sphere,side*.19,.455,hipZ+.015,.18,.16,.18,police?'#1a2a42':pants);
+   part(meshes.cylinder,side*.19,.285,shinZ,.145,.39,.15,police?'#17243a':pants,knee);
+   part(meshes.softBox,side*.19,.385,shinZ+.075,.16,.055,.035,police?'#31445e':accent);
+   const footZ=shinZ+.15;
+   part(meshes.softBox,side*.19,.115+jumpMix*.08,footZ,.43,.20,.62,shoe,knee*.35);
+   part(meshes.softBox,side*.19,.035+jumpMix*.08,footZ,.44,.065,.63,police?'#e7bb46':'#d9e7f2',knee*.35);
+   part(meshes.sphere,side*.19,.14+jumpMix*.08,footZ+.24,.19,.12,.17,police?'#18283a':accent);
+  }
+  // Torso leans forward a little while running and straightens in the air.
+  const torsoLean=mix(-.075,-.12,jumpMix),torsoRoll=run*.025*(1-jumpMix);
+  part(meshes.cylinder,0,1.77,0,.19,.25,.19,'#b98161',torsoLean);
+  part(meshes.softBox,0,1.28,0,.79,.91,.47,top,torsoLean,torsoRoll);
+  part(meshes.softBox,0,.89,.015,.70,.19,.43,pants,torsoLean,torsoRoll);
+  part(meshes.sphere,-.31,1.59,0,.22,.22,.24,top,torsoLean,torsoRoll);
+  part(meshes.sphere,.31,1.59,0,.22,.22,.24,top,torsoLean,torsoRoll);
+  part(meshes.softBox,0,1.32,.244,.065,.52,.035,accent,torsoLean,torsoRoll);
+  // Jacket panels, seams, zipper and pockets.
+  part(meshes.softBox,-.22,1.22,.246,.20,.23,.035,police?'#1c3559':'#155fa3');
+  part(meshes.softBox,.22,1.22,.246,.20,.23,.035,police?'#1c3559':'#155fa3');
+  part(meshes.softBox,0,1.04,.245,.44,.045,.035,police?'#243c5a':'#0e5ba0');
+  part(meshes.softBox,-.25,1.43,.25,.13,.06,.035,police?'#d8b64e':'#d7eaff');
+  part(meshes.softBox,.25,1.43,.25,.13,.06,.035,police?'#d8b64e':'#d7eaff');
+  // Opposite arm swing with a small elbow bend; arms lift naturally during a jump.
+  const armL=mix(-legL*.84+.04,.60,jumpMix),armR=mix(-legR*.84+.04,.60,jumpMix);
+  for(const [side,a] of [[-1,armL],[1,armR]]){
+   const elbowZ=Math.sin(a)*.18,forearmA=a*.42+.35,handZ=elbowZ+Math.sin(forearmA)*.13;
+   part(meshes.sphere,side*.45,1.54,0,.18,.19,.19,top);
+   part(meshes.cylinder,side*.49,1.34+jumpMix*.10,elbowZ,.15,.43,.15,top,a,side*.10);
+   part(meshes.sphere,side*.49,1.12+jumpMix*.13,elbowZ+.035,.15,.15,.15,top);
+   part(meshes.cylinder,side*.50, .96+jumpMix*.18,handZ,.12,.32,.12,police?'#172d55':top,forearmA,side*.08);
+   part(meshes.softBox,side*.50,.81+jumpMix*.22,handZ+.055,.27,.12,.21,police?'#111d31':'#c18a68',forearmA*.6,side*.08);
+  }
+  // Head, ears and hair/hat; rear-facing camera sees the back of the head.
+  const headSway=Math.sin(phase*.5)*.025*(1-jumpMix);
+  part(meshes.sphere,-.19,2.02,0,.075,.11,.08,'#b98161',0,headSway);
+  part(meshes.sphere,.19,2.02,0,.075,.11,.08,'#b98161',0,headSway);
+  part(meshes.sphere,0,2.06,0,.36,.39,.34,'#c89573',0,headSway);
+  part(meshes.sphere,0,2.30,-.015,.39,.22,.36,hair,0,headSway);
+  part(meshes.softBox,0,1.99,-.245,.49,.30,.13,police?'#172d55':(s.kind==='ninja'?'#171d28':top),0,headSway);
+  if(!police){
+   // Backpack straps and body bounce subtly with the runner's gait.
+   const packBob=run*.018*(1-jumpMix);
+   part(meshes.softBox,0,1.27+packBob,-.325,.55,.59,.27,s.kind==='space'?'#6c8ea8':s.kind==='gold'?'#825b22':s.kind==='solar'?'#b74b1c':'#183550');
+   part(meshes.softBox,0,1.30+packBob,-.478,.38,.48,.045,s.kind==='space'?'#b8d5e7':s.kind==='gold'?'#d6a33d':s.kind==='solar'?'#ffd34e':'#234d70');
+   part(meshes.softBox,0,1.18+packBob,-.51,.32,.16,.045,accent);
+   part(meshes.softBox,-.20,1.29+packBob,-.48,.075,.44,.055,top);
+   part(meshes.softBox,.20,1.29+packBob,-.48,.075,.44,.055,top);
+   part(meshes.softBox,0,1.52+packBob,-.47,.31,.07,.06,accent);
+   part(meshes.softBox,-.31,1.23+packBob,-.33,.16,.30,.22,'#1b3852');
+   part(meshes.softBox,.31,1.23+packBob,-.33,.16,.30,.22,'#1b3852');
+   part(meshes.softBox,0,1.69+packBob,-.22,.43,.25,.17,s.kind==='ninja'?'#171d28':top);
+   part(meshes.softBox,0,1.56+packBob,-.305,.24,.055,.025,accent);
+  }else{
+   // Police cap, shoulder epaulettes, radio and utility belt.
+   part(meshes.softBox,0,2.38,-.005,.60,.13,.48,'#101b31');
+   part(meshes.softBox,0,2.33,.19,.74,.075,.27,'#1b2e50');
+   part(meshes.softBox,0,2.29,.34,.23,.07,.04,'#f1cb45');
+   part(meshes.softBox,0,1.00,.24,.72,.13,.055,'#0c182b');
+   part(meshes.softBox,-.28,1.48,-.22,.15,.18,.12,'#e8c64b');
+   part(meshes.softBox,.28,1.48,-.22,.15,.18,.12,'#e8c64b');
+   part(meshes.softBox,-.39,1.36,-.16,.13,.21,.16,'#203c60');
+   part(meshes.softBox,-.39,1.39,-.25,.10,.08,.04,'#e5bd4a');
+   part(meshes.softBox,.34,1.04,.25,.16,.19,.08,'#17243b');
+   part(meshes.softBox,.34,1.04,.30,.08,.10,.035,'#c5d6e5');
+  }
+  // Preserve the established visual identity of every existing skin.
+  if(!police&&s.kind==='space'){
+   part(meshes.sphere,0,2.06,.02,.46,.49,.43,'#dcebf7');
+   part(meshes.sphere,0,2.07,.36,.30,.23,.10,'#4aa3d6',0,0,.12);
+   part(meshes.softBox,0,1.50,.24,.31,.16,.035,'#68bde9');
+   part(meshes.softBox,0,1.22,-.53,.33,.31,.06,'#dcebf7');
+   part(meshes.sphere,0,2.07,-.04,.43,.46,.43,'#c7dce9');
+   part(meshes.softBox,0,2.08,.38,.34,.22,.055,'#4aa3d6');
+  }else if(!police&&s.kind==='ninja'){
+   part(meshes.sphere,0,2.31,-.02,.37,.20,.36,'#111722');
+   part(meshes.softBox,0,1.98,.32,.50,.15,.10,'#b52e46');
+   part(meshes.softBox,0,2.09,.34,.49,.08,.08,'#171c26');
+   part(meshes.softBox,0,1.68,-.49,.94,.10,.10,'#d23a51',0,0,-.15);
+  }else if(!police&&s.kind==='gold'){
+   // Golden Guard: heavier ceremonial armor and broad shoulder plates.
+   part(meshes.softBox,0,2.35,.03,.69,.12,.55,'#f0c44a');
+   part(meshes.softBox,-.43,1.60,.01,.22,.28,.34,'#d6a33d');
+   part(meshes.softBox,.43,1.60,.01,.22,.28,.34,'#d6a33d');
+   part(meshes.sphere,0,1.56,.25,.14,.14,.07,'#fff0a0');
+   part(meshes.softBox,0,.80,.24,.48,.12,.05,'#e3b63c');
+  }else if(!police&&s.kind==='solar'){
+   // Solar: orange-and-ivory sports jacket with a clear sun emblem, not gold armor.
+   part(meshes.softBox,0,2.34,.02,.67,.10,.46,'#ffb52e');
+   part(meshes.softBox,-.40,1.59,.05,.18,.22,.25,'#f5a13a');
+   part(meshes.softBox,.40,1.59,.05,.18,.22,.25,'#f5a13a');
+   part(meshes.softBox,0,1.34,.285,.10,.42,.045,'#fff0c2');
+   part(meshes.sphere,0,1.62,.31,.16,.16,.055,'#fff0a0',0,0,0,.12);
+   part(meshes.softBox,0,.80,.24,.48,.12,.05,'#fff0c2');
+  }else if(!police&&s.kind==='neon'){
+   // Classic Neon: clean cyan strips on a navy suit.
+   part(meshes.softBox,0,2.28,.01,.74,.07,.64,'#3cf3e7',0,0,0,.28);
+   part(meshes.softBox,0,1.18,-.52,.30,.07,.035,'#3cf3e7',0,0,0,.16);
+   part(meshes.softBox,-.42,1.55,.05,.07,.43,.045,'#3cf3e7',0,0,0,.18);
+   part(meshes.softBox,.42,1.55,.05,.07,.43,.045,'#3cf3e7',0,0,0,.18);
+  }else if(!police&&s.kind==='cyber'){
+   // Cyberpunk: magenta visor, purple shoulder armor and segmented luminous back panel.
+   part(meshes.softBox,0,2.30,.04,.68,.12,.48,'#812a9f',0,0,0,.12);
+   part(meshes.softBox,0,2.06,.355,.49,.13,.055,'#ff42b9',0,0,0,.32);
+   part(meshes.softBox,-.43,1.60,.02,.23,.27,.31,'#63217e',0,0,-.08);
+   part(meshes.softBox,.43,1.60,.02,.23,.27,.31,'#63217e',0,0,.08);
+   part(meshes.softBox,0,1.34,-.53,.39,.39,.055,'#a42bc2',0,0,0,.22);
+   part(meshes.softBox,0,1.34,-.57,.10,.30,.025,'#ff42b9',0,0,0,.30);
+  }else if(!police&&s.kind==='racer'){
+   part(meshes.softBox,0,1.44,.25,.48,.09,.05,'#f4f4f4');
+   part(meshes.softBox,0,1.35,.28,.10,.30,.04,'#f7c343');
+   part(meshes.softBox,0,1.15,-.52,.42,.10,.04,'#f7c343');
+  }
+ }
+ function drawObstacle(o){
+  const x=laneX[o.lane],z=o.z;
+  if(o.type==='car'){
+   const body=o.paint||'#286a9c';
+   softCube(x,.68,z,1.78,.66,2.58,body);
+   softCube(x,1.02,z+.08,1.34,.50,1.48,'#24394e');
+   softCube(x,1.04,z-.69,1.08,.34,.07,'#8dc6df');
+   softCube(x,1.04,z+.79,1.08,.34,.07,'#8dc6df');
+   softCube(x,.36,z-1.31,1.56,.16,.15,'#2d3742');
+   softCube(x,.40,z+1.31,1.56,.14,.13,'#4b3030');
+   for(const side of[-1,1]){
+    cyl(x+side*.88,.29,z-.80,.62,.18,.62,'#151c25',0,Math.PI/2);
+    cyl(x+side*.88,.29,z+.80,.62,.18,.62,'#151c25',0,Math.PI/2);
+    ball(x+side*.91,.42,z-1.16,.09,.12,.09,'#f5e1a3',.08);
+    ball(x+side*.91,.42,z+1.16,.09,.12,.09,'#e54e42');
+   }
+   softCube(x-.43,.80,z-.22,.06,.36,.07,'#d7e2e8');softCube(x+.43,.80,z-.22,.06,.36,.07,'#d7e2e8');
+   return;
+  }
+  if(o.type==='bus'){
+   const body=o.paint||'#d6a53c';
+   // Compact city bus: single-lane footprint, prominent windshield and side windows.
+   softCube(x,.98,z,1.82,1.82,3.35,body);
+   softCube(x,1.95,z-.10,1.68,.22,3.12,'#dbe6eb');
+   softCube(x,1.55,z-1.70,1.42,.66,.055,'#243b50');
+   softCube(x,1.53,z-1.735,1.23,.48,.025,'#8fc6d9');
+   for(const side of[-1,1]){
+    for(let w=0;w<4;w++){
+     softCube(x+side*.925,1.55,z-1.12+w*.72,.045,.58,.52,'#86b9cf');
+     softCube(x+side*.95,1.55,z-1.12+w*.72,.025,.045,.55,'#d7e0e5');
+    }
+    cyl(x+side*.91,.38,z-1.03,.54,.16,.54,'#151c25',0,Math.PI/2);
+    cyl(x+side*.91,.38,z+1.02,.54,.16,.54,'#151c25',0,Math.PI/2);
+    ball(x+side*.94,.62,z-1.60,.075,.09,.075,'#fff0bd',.08);
+    ball(x+side*.94,.62,z+1.60,.075,.09,.075,'#df5147');
+   }
+   softCube(x-.42,.78,z-1.78,.07,.29,.06,'#d8e6ec');softCube(x+.42,.78,z-1.78,.07,.29,.06,'#d8e6ec');
+   softCube(x,1.02,z+1.69,1.25,.18,.035,'#f3d16b');
+   return;
+  }
+  if(o.type==='truck'){
+   const body=o.paint||'#4f7a58';
+   // Short delivery truck with a separate cab and cargo box.
+   softCube(x,.92,z+.22,1.78,1.48,1.72,body);
+   softCube(x,.92,z-1.06,1.84,1.66,1.75,'#b9c5cb');
+   softCube(x,1.25,z-1.955,1.48,.78,.055,'#253b50');
+   softCube(x,1.25,z-1.99,1.27,.60,.025,'#85bcd2');
+   softCube(x,1.64,z-.92,1.90,.12,.10,'#e1e7e9');
+   for(const side of[-1,1]){
+    cyl(x+side*.91,.34,z-.92,.52,.16,.52,'#151c25',0,Math.PI/2);
+    cyl(x+side*.91,.34,z+.96,.52,.16,.52,'#151c25',0,Math.PI/2);
+    ball(x+side*.94,.60,z-1.72,.075,.09,.075,'#fff0bd',.08);
+    ball(x+side*.94,.58,z+1.02,.075,.09,.075,'#e34d43');
+   }
+   softCube(x-.48,.92,z+.24,.055,.70,.08,'#d9e1e4');softCube(x+.48,.92,z+.24,.055,.70,.08,'#d9e1e4');
+   return;
+  }
+  if(o.type==='train'){
+   softCube(x,1.48,z,2.05,2.85,5.0,'#2f6685');
+   softCube(x,2.72,z-.02,1.82,.20,4.65,'#d5e0e7');
+   softCube(x,1.14,z-.02,2.10,.28,4.78,'#e6b74e');
+   softCube(x,2.00,z-2.55,1.47,.76,.08,'#172d43');
+   softCube(x,2.02,z-2.61,1.20,.57,.045,'#83bed8');
+   softCube(x,1.52,z-2.59,1.78,.13,.12,'#233d54');
+   for(const side of[-1,1]){
+    ball(x+side*.70,.86,z-2.62,.13,.13,.10,'#ffe9a7',.18);
+    softCube(x+side*1.035,1.98,z-.95,.045,.58,.78,'#90c7dc');
+    softCube(x+side*1.035,1.98,z+.35,.045,.58,.78,'#90c7dc');
+    softCube(x+side*1.035,1.98,z+1.55,.045,.58,.65,'#90c7dc');
+    softCube(x+side*1.055,1.12,z,.035,.12,4.4,'#f4d276');
+   }
+   softCube(x,.39,z-2.62,1.88,.18,.20,'#253442');
+   return;
+  }
+  if(o.type==='crate'){
+   softCube(x,.58,z,1.15,1.16,1.05,'#99572c');softCube(x,.58,z+.54,1.17,.09,.07,'#d69a55');softCube(x,.58,z-.54,1.17,.09,.07,'#d69a55');softCube(x,.58,z,1.22,.08,1.08,'#75401f',0,0,Math.PI/4);softCube(x,.58,z,1.22,.08,1.08,'#75401f',0,0,-Math.PI/4);for(const sx of [-.40,.40])for(const sz of [-.40,.40])ball(x+sx,.58,z+sz,.055,.055,.055,'#d8b47b');
+  }else if(o.type==='barrier'){
+   softCube(x,.47,z,1.65,.90,.35,'#e34e3d');softCube(x,.94,z,.12,.11,.40,'#30343b');for(let j=-1;j<=1;j++)cube(x+j*.48,.49,z+.19,.25,.78,.025,'#f5e1b4',0,0,-.45);for(let j=-1;j<=1;j++)cube(x+j*.64,.09,z,.13,.18,.45,'#313b49');
+  }else{
+   cube(x,.62,z,1.65,1.24,.95,'#454e5d');cube(x,1.55,z,1.65,.72,.95,'#f0a52e');cube(x,1.55,z+.49,1.67,.10,.08,'#f8d475');cube(x,1.55,z-.49,1.67,.10,.08,'#f8d475');for(let j=-1;j<=1;j++){cube(x+j*.52,1.55,z+.49,.23,.55,.035,'#29394c',0,0,-.42);cube(x+j*.52,.62,z+.49,.23,.72,.035,'#f1bd4d',0,0,-.42)}cube(x-.55,2.02,z,.18,.12,1.02,'#ffcf53');cube(x+.55,2.02,z,.18,.12,1.02,'#ffcf53');
+  }
+ }
+ function drawCoin(c,t){const x=Number.isFinite(c.x)?c.x:laneX[c.lane],y=.92+Math.sin(t*5+c.z)*.07;if(c.rare){cyl(x,y,c.z,.65,.16,.65,'#37d9ff',Math.PI/2,0,0,.42);cyl(x,y,c.z+.045,.37,.18,.37,'#d7faff',Math.PI/2,0,0,.58);ball(x,y,c.z+.13,.13,.13,.13,'#fff2a8',.72)}else{cyl(x,y,c.z,.52,.11,.52,'#f5be36',Math.PI/2);cyl(x,y,c.z+.035,.29,.12,.29,'#ffe48a',Math.PI/2)}}
+ function drawPower(p,t){const x=laneX[p.lane],y=1.12+Math.sin(t*4+p.z)*.14,colors={speed:'#22d7ff',jump:'#9c7aff',shield:'#61ed9a',magnet:'#ffbf45',jetpack:'#ff7654'},c=colors[p.type]||'#ffffff';ball(x,y,p.z,.46,.46,.46,c,.24);if(p.type==='speed')cube(x,y,p.z+.49,.08,.45,.08,'#e5fbff',0,0,-.35,.2);else if(p.type==='jump')cube(x,y,p.z+.46,.43,.09,.08,'#ffffff',0,0,.3,.2);else if(p.type==='shield')cube(x,y,p.z+.46,.36,.36,.08,'#e8fff0',0,0,0,.12);else if(p.type==='magnet'){cyl(x,y,p.z+.08,.28,.09,.28,'#fff0bd',Math.PI/2,0,.12);cube(x-.16,y,p.z+.47,.10,.26,.12,'#fff0bd');cube(x+.16,y,p.z+.47,.10,.26,.12,'#fff0bd')}else{cube(x,y,p.z+.47,.28,.48,.22,'#fff0da',0,0,.08);cube(x,y-.33,p.z+.47,.13,.20,.10,'#ffb34e',0,0,0,.35)}}
+ function drawWorld(t){
+  gl.clearColor(.39,.66,.86,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  // Determine whether the runner and trailing camera are passing through the same tunnel.
+  // The blend begins shortly before the entrance and fades out shortly after the exit.
+  const tunnelLength=42,tunnelHalf=tunnelLength*.5,tunnelGap=300,tunnelShift=worldOffset%tunnelGap;
+  const normalCameraZ=-13,tunnelCameraZ=-7.8,normalCameraY=8,tunnelCameraY=3.75;
+  const smoothStep=(a,b,x)=>{const k=Math.max(0,Math.min(1,(x-a)/(b-a)));return k*k*(3-2*k)};
+  let tunnelCamBlend=0;
+  for(let ti=0;ti<2;ti++){
+   const tz=62-tunnelShift+ti*tunnelGap;
+   if(tz<-48||tz>156)continue;
+   // Start lowering the camera 18m before the entrance; restore it smoothly 5m after the exit.
+   const entryAhead=tz-tunnelHalf-PLAYER_Z,exitAhead=tz+tunnelHalf-PLAYER_Z;
+   const enterBlend=1-smoothStep(0,18,entryAhead),exitBlend=smoothStep(-5,0,exitAhead);
+   const blend=Math.min(enterBlend,exitBlend);
+   if(blend>tunnelCamBlend)tunnelCamBlend=blend;
+  }
+  const camY=normalCameraY+(tunnelCameraY-normalCameraY)*tunnelCamBlend;
+  const camZ=normalCameraZ+(tunnelCameraZ-normalCameraZ)*tunnelCamBlend;
+  const targetY=.65+.55*tunnelCamBlend;
+  const fov=(57-13*tunnelCamBlend)*Math.PI/180;
+  const projection=persp(fov,canvas.width/canvas.height,.1,155),view=lookAt([0,camY,camZ],[0,targetY,10],[0,1,0]);
+  gl.uniformMatrix4fv(loc.vp,false,mul(projection,view));
+  gl.uniform3fv(loc.eye,[0,camY,camZ]);
+ cube(0,-.28,23,80,.22,110,'#354352');cube(0,-.12,24,8,.13,112,'#252e3b');cube(-4.12,-.03,24,.25,.24,112,'#9babb7');cube(4.12,-.03,24,.25,.24,112,'#9babb7');const off=worldOffset%6;for(let i=-3;i<19;i++){let z=i*6-off+18;cube(-1.12,-.035,z,.055,.018,2.8,'#e1e9ed');cube(1.12,-.035,z,.055,.018,2.8,'#e1e9ed')}
+ for(let i=0;i<14;i++){const rz=i*9-(worldOffset%9)+7;cube(-3.48,-.145,rz,.42,.025,.055,'#485563');cube(3.48,-.145,rz,.42,.025,.055,'#485563');if(i%3===0){cyl(-3.55,-.135,rz+2,.36,.025,.36,'#667481',Math.PI/2);cyl(3.55,-.135,rz+2,.36,.025,.36,'#667481',Math.PI/2)}}
+ // Buildings use stable world indices, so their positions and dimensions do not jump during scrolling.
+ const cityIndex=Math.floor(worldOffset/13);
+ for(let j=-2;j<13;j++){const idx=cityIndex+j,z=idx*13-worldOffset+20,h1=5.5+(Math.abs(idx*7)%5),h2=6+(Math.abs(idx*11)%6),base1=idx%2?'#40546a':'#53677b',base2=idx%2?'#4c5d74':'#394e64';
+ cube(-8,h1/2,z,h1*.62,h1,7.5,base1,0,0,0,0,1);cube(8,h2/2,z+5,h2*.58,h2,8,base2,0,0,0,0,1);
+ // The street-facing walls receive layered 3D frames and glass; the street layout is unchanged.
+ const leftFace=-8+h1*.31+.035,rightFace=8-h2*.29-.035;
+ for(let row=0;row<3;row++)for(let col=0;col<2;col++){cube(-8+(col-.5)*1.5,1.2+row*1.5,z+3.82,.55,.65,.035,'#f0be65',0,0,0,.06,1);cube(8+(col-.5)*1.45,1.2+row*1.5,z+9.04,.52,.62,.035,'#f0c66f',0,0,0,.06,1)}
+ for(let row=0;row<3;row++)for(let col=0;col<3;col++){
+  const yy=1.35+row*1.55,zz=z-2.45+col*2.35,glassA=(row+col+idx)%3===0?'#9dc5d5':(row+col)%2?'#789bb4':'#63839c',glassB=(row+col+idx)%3===1?'#a6cbd9':(row+col)%2?'#7699b2':'#587b96';
+  // Deep window recess, thick 3D frame, glass, mullions and projecting sill.
+  cube(leftFace,yy,zz,.105,.98,1.18,'#1d3043',0,0,0,0,1);cube(leftFace+.065,yy,zz,.035,.76,.94,glassA,0,0,0,.045,1);
+  cube(leftFace+.088,yy,zz,.035,.72,.055,'#b8c8d2',0,0,0,.015,1);cube(leftFace+.088,yy,zz,.035,.055,.96,'#a9bdc9',0,0,0,.015,1);
+  cube(leftFace+.10,yy-.48,zz,.18,.075,1.24,'#526579',0,0,0,0,1);
+  cube(rightFace,yy,zz+5,.105,.98,1.16,'#1d3043',0,0,0,0,1);cube(rightFace-.065,yy,zz+5,.035,.75,.93,glassB,0,0,0,.045,1);
+  cube(rightFace-.088,yy,zz+5,.035,.72,.055,'#b8c8d2',0,0,0,.015,1);cube(rightFace-.088,yy,zz+5,.035,.055,.95,'#a9bdc9',0,0,0,.015,1);
+  cube(rightFace-.10,yy-.48,zz+5,.18,.075,1.22,'#526579',0,0,0,0,1);
+  // Small exterior air-conditioning units add depth to alternating windows.
+  if((row+col+idx)%2===0){
+   cube(leftFace+.16,yy-.66,zz,.28,.20,.48,'#718493',0,0,0,0,1);cube(leftFace+.305,yy-.66,zz,.035,.12,.34,'#273b4d',0,0,0,.01,1);
+   cube(rightFace-.16,yy-.66,zz+5,.28,.20,.48,'#718493',0,0,0,0,1);cube(rightFace-.305,yy-.66,zz+5,.035,.12,.34,'#273b4d',0,0,0,.01,1);
+  }
+ }
+ // Roof parapets, corner downpipes and ground-floor doors enrich the same buildings without moving them.
+ cube(-8,h1+.10,z,h1*.62+.20,.22,7.78,'#68798a',0,0,0,0,1);cube(8,h2+.10,z+5,h2*.58+.20,.22,8.28,'#65778a',0,0,0,0,1);
+ cube(-8+h1*.31+.12,.78,z+1.15,.10,1.55,.12,'#283b4c',0,0,0,0,1);cube(8-h2*.29-.12,.78,z+6.25,.10,1.55,.12,'#283b4c',0,0,0,0,1);
+ if(idx%3!==1){
+  cube(leftFace+.09,.88,z+1.05,.10,1.65,1.05,'#1c2b3b',0,0,0,0,1);cube(leftFace+.15,.88,z+1.05,.035,1.38,.78,'#52778f',0,0,0,.025,1);cube(leftFace+.19,.92,z+1.05,.05,.06,.06,'#d7b86d',0,0,0,.02,1);
+  cube(rightFace-.09,.88,z+6.10,.10,1.65,1.05,'#1c2b3b',0,0,0,0,1);cube(rightFace-.15,.88,z+6.10,.035,1.38,.78,'#52778f',0,0,0,.025,1);cube(rightFace-.19,.92,z+6.10,.05,.06,.06,'#d7b86d',0,0,0,.02,1);
+ }
+ for(const side of [-1,1]){const lx=side*5.2;cube(lx,.18,z+4,.34,.34,.34,'#344554',0,0,0,0,1);cube(lx,2.2,z+4,.12,4.4,.12,'#414d59',0,0,0,0,1);cube(lx+side*.24,4.35,z+4,.58,.13,.13,'#414d59',0,0,0,0,1);cube(lx+side*.49,4.23,z+4,.35,.15,.28,'#27394b',0,0,0,0,1);ball(lx+side*.49,4.22,z+4,.22,.10,.20,'#fff0bd',.25);cube(lx+side*.49,4.31,z+4,.36,.06,.30,'#26384a',0,0,0,0,1)}
+ cube(-8,h1,z, h1*.62+.12,.18,7.68,base1,0,0,0,0,1);cube(8,h2,z+5,h2*.58+.12,.18,8.18,base2,0,0,0,0,1)}
+ for(let i=0;i<12;i++){const z=i*10-(worldOffset%10)+4;for(const side of [-1,1]){cube(side*4.65,.55,z,.15,1.1,.18,'#d1d8dd');cube(side*4.65,.95,z,.4,.18,.2,'#e44e47')}}
+ // Longer underpasses make room for the trailing camera to enter the tunnel view.
+ // Tunnel spacing is increased from 176m to 300m so the longer structure appears less often.
+ for(let ti=0;ti<2;ti++){
+  const tz=62-tunnelShift+ti*tunnelGap;
+  if(tz<-48||tz>156)continue;
+  const concrete='#526273',inner='#29394a',edge='#8192a0';
+  // Keep the original three-lane road and side-wall positions; extend only the tunnel along Z.
+  softCube(-4.22,2.38,tz,0.42,4.76,tunnelLength,concrete);
+  softCube(4.22,2.38,tz,0.42,4.76,tunnelLength,concrete);
+  softCube(0,4.82,tz,8.85,.48,tunnelLength,inner);
+  softCube(0,4.52,tz-tunnelHalf+.22,8.92,.22,.36,edge);
+  softCube(0,4.52,tz+tunnelHalf-.22,8.92,.22,.36,edge);
+  // Sparse ceiling lamps keep the longer passage readable without adding many draw calls.
+  for(let li=0;li<6;li++){
+   const lz=tz-15.5+li*6.2;
+   softCube(0,4.53,lz,1.10,.055,.62,'#64798b');
+   softCube(0,4.48,lz,0.52,.045,.32,'#ffe4a8',0,0,0,.18);
+   for(const side of[-1,1]){
+    softCube(side*3.98,2.75,lz,.055,.20,.62,'#617587');
+    softCube(side*3.94,2.78,lz,.045,.09,.30,'#f5d89d',0,0,0,.10);
+   }
+  }
+  // Entrance and exit portal stripes sit outside the three driving lanes.
+  for(const side of[-1,1])for(const end of[-1,1]){
+   const pz=tz+end*(tunnelHalf-.18);
+   softCube(side*3.48,1.55,pz,.18,2.8,.18,'#e0e6e9');
+   softCube(side*3.48,1.55,pz+end*.10,.20,1.15,.22,'#d5a74e');
+  }
+ }
+ if(state==='running'||state==='paused'||state==='over'){for(const o of obstacles)drawObstacle(o);for(const c of coins)if(!c.taken)drawCoin(c,t);for(const p of powers)if(!p.taken)drawPower(p,t);drawAvatar(policeX,0,-.65,skins[0],t+.8,true,.82);drawAvatar(playerX,jumpY,PLAYER_Z,skins.find(s=>s.id===selected)||skins[0],t,false,1)}else drawAvatar(0,0,PLAYER_Z,skins.find(s=>s.id===selected)||skins[0],t,false,1.1)}
+ function resize(){const rect=root.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(rect.width*dpr));canvas.height=Math.max(1,Math.floor(rect.height*dpr));gl.viewport(0,0,canvas.width,canvas.height)}
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(root);else window.addEventListener('resize',resize);
+ resize();gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.clearDepth(1);gl.uniform3fv(loc.fogColor,fogColor);gl.uniform3fv(loc.eye,[0,8,-13]);
+ function frame(now){if(!root.isConnected)return;const dt=Math.min(.04,Math.max(0,(now-lastTime)/1000||0));lastTime=now;if(state==='running')update(dt);if(state!=='paused')animationTime+=dt;drawWorld(animationTime);requestAnimationFrame(frame)}
+ lastTime=performance.now();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
